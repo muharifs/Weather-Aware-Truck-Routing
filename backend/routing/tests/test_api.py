@@ -36,6 +36,15 @@ def assert_same_shape(actual, expected):
         assert actual == expected
 
 
+# --- health ------------------------------------------------------------------------
+
+def test_health_returns_ok():
+    from rest_framework.test import APIClient
+    response = APIClient().get('/api/health/')
+    assert response.status_code == 200
+    assert response.json() == {'status': 'ok'}
+
+
 # --- success -----------------------------------------------------------------------
 
 def test_success_matches_the_contract_fixture(world, post, payload):

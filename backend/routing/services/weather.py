@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from django.conf import settings
 from django.core.cache import cache
 
-from ..errors import ForecastUnavailable, UpstreamError
+from ..exceptions import ForecastUnavailable, UpstreamError
 from .http import request_json
 
 CACHE_TTL = 30 * 60

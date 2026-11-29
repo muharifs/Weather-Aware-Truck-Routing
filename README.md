@@ -7,6 +7,13 @@ backend/    # Django + DRF
 frontend/   # React + Vite + Tailwind + shadcn/ui
 ```
 
+## Code layout
+
+- `backend/routing/`: `views.py` only validates and calls `services/planner.py`. `services/` holds the logic
+  (`risk`, `checkpoints`, `recommend` are pure and never touch the network) and the external clients
+  (`geocoding`, `routing`, `weather`, shared `http`).
+- `frontend/src/`: `api/` (client and contract types), `hooks/`, `components/`, `map/`, `lib/`.
+
 ## Prerequisites
 Python 3.11+, Node.js 20+, MySQL 8.
 

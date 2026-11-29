@@ -1,21 +1,4 @@
 import dayjs from 'dayjs'
-import type { RiskLevel } from '@/types/routes'
-
-export const RISK_COLORS: Record<RiskLevel, string> = {
-  LOW: '#16a34a',
-  MODERATE: '#ca8a04',
-  HIGH: '#ea580c',
-  SEVERE: '#dc2626',
-  NO_TRAVEL: '#450a0a',
-}
-
-export const RISK_LABELS: Record<RiskLevel, string> = {
-  LOW: 'Rendah',
-  MODERATE: 'Sedang',
-  HIGH: 'Tinggi',
-  SEVERE: 'Parah',
-  NO_TRAVEL: 'Dilarang jalan',
-}
 
 /** Show an ISO time as the clock time written in the string (the local time at that place), with its UTC offset. */
 export function formatLocalTime(iso: string): string {

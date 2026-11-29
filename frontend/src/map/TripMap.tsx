@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import Map, { Layer, Marker, Popup, Source, type MapRef } from 'react-map-gl/maplibre'
-import { decodePolyline, formatLocalTime, RISK_COLORS, RISK_LABELS } from '@/lib/format'
-import type { Checkpoint, PlanResponse } from '@/types/routes'
+import Map, { Marker, Popup, type MapRef } from 'react-map-gl/maplibre'
+import type { Checkpoint, PlanResponse } from '@/api/types'
+import { CheckpointPopup } from '@/components/CheckpointPopup'
+import { decodePolyline } from '@/lib/format'
+import { RISK_COLORS, RISK_LABELS } from '@/lib/risk'
+import { RouteLayers } from '@/map/RouteLayers'
 
 type Props = {
   plan: PlanResponse | null
@@ -9,7 +12,7 @@ type Props = {
   onSelect: (id: string) => void
 }
 
-export function RouteMap({ plan, selectedId, onSelect }: Props) {
+export function TripMap({ plan, selectedId, onSelect }: Props) {
   const mapRef = useRef<MapRef>(null)
   // The popup belongs to one plan; it disappears automatically when a new plan arrives.
   const [popup, setPopup] = useState<{ plan: PlanResponse | null; checkpoint: Checkpoint } | null>(null)
@@ -47,29 +50,7 @@ export function RouteMap({ plan, selectedId, onSelect }: Props) {
         if (hit?.startsWith('line-')) onSelect(hit.replace('line-', ''))
       }}
     >
-      {lines.map((line) => {
-        const isSelected = line.id === selectedId
-        const isRecommended = line.id === plan?.recommended_route_id
-        return (
-          <Source
-            key={line.id}
-            id={line.id}
-            type="geojson"
-            data={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line.coordinates } }}
-          >
-            <Layer
-              id={`line-${line.id}`}
-              type="line"
-              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-              paint={{
-                'line-color': isRecommended ? '#2563eb' : '#64748b',
-                'line-width': isSelected ? 7 : isRecommended ? 5 : 3,
-                'line-opacity': isSelected || isRecommended ? 0.95 : 0.6,
-              }}
-            />
-          </Source>
-        )
-      })}
+      <RouteLayers lines={lines} selectedId={selectedId} recommendedId={plan?.recommended_route_id} />
 
       {selected?.checkpoints.map((checkpoint) => (
         <Marker
@@ -100,28 +81,7 @@ export function RouteMap({ plan, selectedId, onSelect }: Props) {
           closeOnClick={false}
           onClose={() => setOpenCheckpoint(null)}
         >
-          <div className="flex max-w-60 flex-col gap-1 text-xs text-black">
-            <strong>
-              Checkpoint {openCheckpoint.index} · mil {openCheckpoint.mile}
-            </strong>
-            <span>ETA: {formatLocalTime(openCheckpoint.eta)}</span>
-            <span>
-              Angin {openCheckpoint.weather.wind_mph} mph · Hujan {openCheckpoint.weather.rain_in_hr} in/jam · Salju{' '}
-              {openCheckpoint.weather.snow_in_hr} in/jam
-            </span>
-            <span style={{ color: RISK_COLORS[openCheckpoint.risk.level] }} className="font-semibold">
-              Risiko: {RISK_LABELS[openCheckpoint.risk.level]}
-            </span>
-            {openCheckpoint.risk.reasons.length > 0 ? (
-              <ul className="list-disc pl-4">
-                {openCheckpoint.risk.reasons.map((reason) => (
-                  <li key={reason}>{reason}</li>
-                ))}
-              </ul>
-            ) : (
-              <span>Tidak ada risiko cuaca signifikan.</span>
-            )}
-          </div>
+          <CheckpointPopup checkpoint={openCheckpoint} />
         </Popup>
       )}
     </Map>

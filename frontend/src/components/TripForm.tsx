@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
-import type { LatLng, PlanRequest } from '@/types/routes'
+import type { LatLng, PlanRequest } from '@/api/types'
 
 const INTERVALS = [10, 25, 50] as const
 const COORDINATES = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/
@@ -22,7 +22,7 @@ function parseLocation(text: string): string | LatLng {
   return match ? { lat: Number(match[1]), lng: Number(match[2]) } : text.trim()
 }
 
-export function PlanForm({ onSubmit, isPending, serverErrors }: Props) {
+export function TripForm({ onSubmit, isPending, serverErrors }: Props) {
   const [origin, setOrigin] = useState('Dallas, TX')
   const [destination, setDestination] = useState('Denver, CO')
   const [departure, setDeparture] = useState(() => dayjs().add(1, 'hour').startOf('hour').format(PICKER_FORMAT))

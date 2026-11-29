@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from django.conf import settings
 from django.core.cache import cache
 
-from ..errors import LocationNotFound, UpstreamError
+from ..exceptions import LocationNotFound, UpstreamError
 from .http import request_json
 
 CACHE_TTL = 24 * 3600

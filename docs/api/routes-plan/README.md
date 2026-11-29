@@ -11,7 +11,7 @@ The JSON files in this folder are the shared source of truth for backend and fro
 | `error-*.json` | One example body per error code |
 
 Backend tests check the shape of real responses against these fixtures. The TypeScript types in
-`frontend/src/types/routes.ts` mirror them. Change the contract in both places together.
+`frontend/src/api/types.ts` mirror them. Change the contract in both places together.
 The departure time inside `response-200.json` is a past date once the fixture ages; that is expected.
 
 ## Field semantics
@@ -39,7 +39,7 @@ The departure time inside `response-200.json` is a past date once the fixture ag
 
 ## Risk rules
 
-Defined in `backend/routing/risk.py` (single place to tune).
+Defined in `backend/routing/services/risk.py` (single place to tune).
 
 | Factor | LOW | MODERATE | HIGH | SEVERE | NO_TRAVEL |
 |---|---|---|---|---|---|
@@ -62,4 +62,4 @@ highest level across factors. These thresholds are a proposal pending product-ow
 city pair tried (Dallas-Denver, Dallas-Memphis, Chicago-Detroit, ...), even when asked for 3. Therefore the API returns
 **1 to 3 routes**: as many as the provider gives. To get a third route or a truck profile, implement another class with
 the same `routes(origin, destination)` interface (for example OpenRouteService `driving-hgv`, which needs an API key)
-and use it in `backend/routing/views.py`.
+and use it in `backend/routing/services/planner.py`.

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from django.conf import settings
 
-from ..errors import NoRouteFound, UpstreamError
+from ..exceptions import NoRouteFound, UpstreamError
 from .geocoding import Place
 from .http import request_json
 

@@ -1,11 +1,16 @@
-"""Pure geometry helpers: decode a route polyline and place checkpoints along it."""
+"""Checkpoints along a route polyline and their ETAs. Pure logic: no network access."""
 from bisect import bisect_left
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta, timezone
 
 import polyline
 from geopy.distance import great_circle
 
 MIN_TAIL_MI = 0.05  # a checkpoint closer than this to the destination is merged into it
+
+
+class DegenerateRoute(ValueError):
+    """The route geometry is too short to place checkpoints on."""
 
 
 @dataclass(frozen=True)
@@ -14,6 +19,7 @@ class CheckpointPoint:
     mile: float
     lat: float
     lng: float
+    eta: datetime | None = None  # UTC, rounded to the minute
 
 
 def decode(encoded: str) -> list[tuple[float, float]]:
@@ -36,7 +42,7 @@ def place_checkpoints(points, total_miles: float, interval_mi: int) -> list[Chec
     Distances along the line are scaled so the end of the line equals the provider's total_miles.
     """
     if len(points) < 2 or total_miles <= 0:
-        raise ValueError('route geometry needs at least two points and a positive length')
+        raise DegenerateRoute('route geometry needs at least two points and a positive length')
     cumulative = _cumulative_miles(points)
     line_total = cumulative[-1]
 
@@ -60,3 +66,17 @@ def place_checkpoints(points, total_miles: float, interval_mi: int) -> list[Chec
     last = points[-1]
     checkpoints.append(CheckpointPoint(len(checkpoints) + 1, total_miles, last[0], last[1]))
     return checkpoints
+
+
+def _round_to_minute(moment: datetime) -> datetime:
+    return datetime.fromtimestamp(round(moment.timestamp() / 60) * 60, tz=timezone.utc)
+
+
+def build_checkpoints(geometry: str, distance_mi: float, duration_s: float, departure: datetime,
+                      interval_mi: int) -> list[CheckpointPoint]:
+    """Checkpoints of one route with their ETA; time is distributed proportionally to distance."""
+    start = departure.astimezone(timezone.utc)
+    return [
+        replace(cp, eta=_round_to_minute(start + timedelta(seconds=duration_s * cp.mile / distance_mi)))
+        for cp in place_checkpoints(decode(geometry), distance_mi, interval_mi)
+    ]

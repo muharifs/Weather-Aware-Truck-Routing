@@ -6,7 +6,7 @@ import polyline
 import pytest
 from django.core.cache import cache
 
-from routing.clients import geocoding, http
+from routing.services import geocoding, http
 
 DALLAS = (32.7767, -96.797)
 DENVER = (39.7392, -104.9903)
