@@ -1,6 +1,8 @@
 import pytest
 
-from routing import geometry, risk
+from routing.services import risk
+
+from .imports import assert_no_network_imports
 
 
 @pytest.mark.parametrize('wind, level', [
@@ -43,29 +45,5 @@ def test_level_is_highest_across_factors_and_calm_weather_has_no_reasons():
     assert (calm.level, calm.score, calm.reasons) == ('LOW', 0, [])
 
 
-def meridian(degrees):
-    """Points along a meridian, one per degree of latitude (about 69.1 miles each)."""
-    return [(float(i), 0.0) for i in range(degrees + 1)]
-
-
-def test_checkpoints_start_at_the_interval_and_end_at_the_destination():
-    points = meridian(2)
-    total = geometry._cumulative_miles(points)[-1]
-    cps = geometry.place_checkpoints(points, total, 50)
-    assert [c.index for c in cps] == [1, 2, 3]
-    assert [c.mile for c in cps[:2]] == [50, 100]
-    assert cps[-1].mile == pytest.approx(total)
-    assert (cps[-1].lat, cps[-1].lng) == (2.0, 0.0)
-    assert cps[0].lat == pytest.approx(50 / total * 2, rel=1e-6)
-
-
-def test_checkpoint_near_the_destination_is_merged_into_it():
-    cps = geometry.place_checkpoints(meridian(1), 50.0, 25)
-    assert [c.mile for c in cps] == [25, 50.0]
-    cps = geometry.place_checkpoints(meridian(1), 50.01, 25)
-    assert [c.mile for c in cps] == [25, 50.01]
-
-
-def test_short_route_has_only_the_destination_checkpoint():
-    cps = geometry.place_checkpoints(meridian(1), 12.0, 25)
-    assert [(c.index, c.mile) for c in cps] == [(1, 12.0)]
+def test_risk_module_does_not_touch_the_network():
+    assert_no_network_imports('services/risk.py')

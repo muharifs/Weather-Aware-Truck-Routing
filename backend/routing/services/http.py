@@ -2,7 +2,7 @@
 import httpx
 from django.conf import settings
 
-from ..errors import RateLimited, UpstreamError
+from ..exceptions import RateLimited, UpstreamError
 
 
 def build_http_client() -> httpx.Client:
