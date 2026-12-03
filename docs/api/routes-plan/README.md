@@ -23,6 +23,9 @@ The departure time inside `response-200.json` is a past date once the fixture ag
   (it equals the last checkpoint's `eta`).
 - Checkpoints: one every `checkpoint_interval_mi`, starting at mile = interval (never mile 0). The last checkpoint is
   always the destination. `index` starts at 1.
+- Segment length: the distance from the previous checkpoint (from the origin for the first one). It is computed in
+  `backend/routing/services/checkpoints.py` from unrounded miles, is used for `severe_miles` / `high_miles`, and is not
+  part of the API response.
 - Risk levels and scores: `LOW` 0, `MODERATE` 1, `HIGH` 2, `SEVERE` 3, `NO_TRAVEL` 4.
 - `risk.reasons` is an empty list for `LOW` checkpoints.
 - `summary.severe_miles` / `high_miles`: sum of the segment lengths (distance from the previous checkpoint) whose

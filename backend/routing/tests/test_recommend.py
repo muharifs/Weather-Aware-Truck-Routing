@@ -6,8 +6,8 @@ from routing.services import recommend, risk
 from .imports import assert_no_network_imports
 
 
-def checkpoint(mile, level):
-    return {'mile': mile, 'risk': {'level': level, 'score': risk.SCORES[level]}}
+def entry(segment_mi, level):
+    return {'segment_mi': segment_mi, 'level': level, 'score': risk.SCORES[level]}
 
 
 def route(route_id, severe=0.0, high=0.0, avg=0.0, minutes=600, no_travel=False):
@@ -18,10 +18,8 @@ def route(route_id, severe=0.0, high=0.0, avg=0.0, minutes=600, no_travel=False)
     }
 
 
-def test_summary_counts_the_segment_before_each_checkpoint():
-    summary = recommend.summarize([
-        checkpoint(25, 'SEVERE'), checkpoint(50, 'HIGH'), checkpoint(75, 'LOW'), checkpoint(80.4, 'SEVERE'),
-    ])
+def test_summary_sums_segment_lengths_per_level():
+    summary = recommend.summarize([entry(25, 'SEVERE'), entry(25, 'HIGH'), entry(25, 'LOW'), entry(5.4, 'SEVERE')])
     assert summary == {
         'severe_miles': 30.4,  # 25 + 5.4
         'high_miles': 25.0,
@@ -32,10 +30,16 @@ def test_summary_counts_the_segment_before_each_checkpoint():
 
 
 def test_summary_flags_no_travel_and_does_not_count_it_as_severe_miles():
-    summary = recommend.summarize([checkpoint(25, 'NO_TRAVEL'), checkpoint(50, 'MODERATE')])
+    summary = recommend.summarize([entry(25, 'NO_TRAVEL'), entry(25, 'MODERATE')])
     assert summary['has_no_travel'] is True
     assert summary['max_risk_level'] == 'NO_TRAVEL'
     assert summary['severe_miles'] == 0
+
+
+def test_miles_stay_floats_even_when_no_segment_matches():
+    summary = recommend.summarize([entry(25, 'LOW')])
+    assert summary['severe_miles'] == 0 and isinstance(summary['severe_miles'], float)
+    assert summary['high_miles'] == 0 and isinstance(summary['high_miles'], float)
 
 
 @pytest.mark.parametrize('better, worse', [

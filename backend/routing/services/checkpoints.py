@@ -1,4 +1,7 @@
-"""Checkpoints along a route polyline and their ETAs. Pure logic: no network access."""
+"""Checkpoints along a route polyline: positions every interval, ETA, and segment length.
+
+Pure logic: no network access.
+"""
 from bisect import bisect_left
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
@@ -16,7 +19,8 @@ class DegenerateRoute(ValueError):
 @dataclass(frozen=True)
 class CheckpointPoint:
     index: int
-    mile: float
+    mile: float  # distance from the origin
+    segment_mi: float  # distance from the previous checkpoint (from the origin for the first one)
     lat: float
     lng: float
     eta: datetime | None = None  # UTC, rounded to the minute
@@ -39,6 +43,8 @@ def _cumulative_miles(points):
 def place_checkpoints(points, total_miles: float, interval_mi: int) -> list[CheckpointPoint]:
     """Checkpoints every interval_mi miles (first at mile=interval); the last one is the destination.
 
+    Each checkpoint carries segment_mi, the length from the previous checkpoint (from the origin for the first).
+
     Distances along the line are scaled so the end of the line equals the provider's total_miles.
     """
     if len(points) < 2 or total_miles <= 0:
@@ -53,6 +59,7 @@ def place_checkpoints(points, total_miles: float, interval_mi: int) -> list[Chec
         k += 1
 
     checkpoints = []
+    previous_mile = 0.0
     for target in targets:
         d = target * line_total / total_miles
         i = bisect_left(cumulative, d)
@@ -61,10 +68,16 @@ def place_checkpoints(points, total_miles: float, interval_mi: int) -> list[Chec
         frac = (d - cumulative[i - 1]) / span if span > 0 else 0.0
         lat = points[i - 1][0] + (points[i][0] - points[i - 1][0]) * frac
         lng = points[i - 1][1] + (points[i][1] - points[i - 1][1]) * frac
-        checkpoints.append(CheckpointPoint(len(checkpoints) + 1, float(target), lat, lng))
+        checkpoints.append(CheckpointPoint(
+            index=len(checkpoints) + 1, mile=float(target), segment_mi=target - previous_mile, lat=lat, lng=lng,
+        ))
+        previous_mile = float(target)
 
     last = points[-1]
-    checkpoints.append(CheckpointPoint(len(checkpoints) + 1, total_miles, last[0], last[1]))
+    checkpoints.append(CheckpointPoint(
+        index=len(checkpoints) + 1, mile=total_miles, segment_mi=total_miles - previous_mile,
+        lat=last[0], lng=last[1],
+    ))
     return checkpoints
 
 
@@ -74,7 +87,7 @@ def _round_to_minute(moment: datetime) -> datetime:
 
 def build_checkpoints(geometry: str, distance_mi: float, duration_s: float, departure: datetime,
                       interval_mi: int) -> list[CheckpointPoint]:
-    """Checkpoints of one route with their ETA; time is distributed proportionally to distance."""
+    """Checkpoints of one route with ETA and segment length; time is distributed proportionally to distance."""
     start = departure.astimezone(timezone.utc)
     return [
         replace(cp, eta=_round_to_minute(start + timedelta(seconds=duration_s * cp.mile / distance_mi)))
