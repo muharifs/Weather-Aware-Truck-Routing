@@ -53,6 +53,7 @@ def _plan(req: PlanRequest, geocoder, router, weather) -> dict:
 
 def _build_route(route_id, provider_route, points_with_weather, load_weight_lb) -> dict:
     items = []
+    entries = []  # per-checkpoint input for the route summary
     for cp, reading in points_with_weather:
         result = risk.evaluate(reading.wind_mph, reading.rain_in_hr, reading.snow_in_hr, load_weight_lb)
         items.append({
@@ -68,12 +69,13 @@ def _build_route(route_id, provider_route, points_with_weather, load_weight_lb) 
             },
             'risk': {'level': result.level, 'score': result.score, 'reasons': result.reasons},
         })
+        entries.append({'segment_mi': cp.segment_mi, 'level': result.level, 'score': result.score})
     return {
         'id': route_id,
         'distance_mi': round(provider_route.distance_mi, 1),
         'duration_min': round(provider_route.duration_s / 60),
         'arrival_time': items[-1]['eta'],
         'geometry': provider_route.geometry,
-        'summary': recommend.summarize(items),
+        'summary': recommend.summarize(entries),
         'checkpoints': items,
     }

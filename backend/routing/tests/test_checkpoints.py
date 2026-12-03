@@ -36,6 +36,46 @@ def test_short_route_has_only_the_destination_checkpoint():
     assert [(c.index, c.mile) for c in cps] == [(1, 12.0)]
 
 
+# --- segment lengths ----------------------------------------------------------------
+
+@pytest.mark.parametrize('interval', [10, 25, 50])
+@pytest.mark.parametrize('total', [137.3, 500.0, 795.2])
+def test_segments_follow_the_interval_and_add_up_to_the_route_length(interval, total):
+    points = meridian(12)
+    cps = checkpoints.place_checkpoints(points, total, interval)
+    segments = [c.segment_mi for c in cps]
+    assert all(s > 0 for s in segments)
+    assert sum(segments) == pytest.approx(total)
+    assert segments[0] == interval  # first segment starts at the origin
+    assert all(s == interval for s in segments[:-1])
+    assert 0 < segments[-1] <= interval + checkpoints.MIN_TAIL_MI
+    for previous, current in zip(cps, cps[1:]):
+        assert current.segment_mi == pytest.approx(current.mile - previous.mile)
+
+
+def test_last_segment_is_shorter_than_the_interval():
+    cps = checkpoints.place_checkpoints(meridian(2), 130.0, 50)
+    assert [c.segment_mi for c in cps] == pytest.approx([50, 50, 30])
+
+
+def test_checkpoint_merged_into_the_destination_makes_the_last_segment_slightly_longer():
+    cps = checkpoints.place_checkpoints(meridian(2), 100.03, 25)
+    assert [c.mile for c in cps] == [25, 50, 75, 100.03]
+    assert cps[-1].segment_mi == pytest.approx(25.03)
+
+
+def test_route_shorter_than_one_interval_has_a_single_segment_equal_to_its_length():
+    cps = checkpoints.place_checkpoints(meridian(1), 12.0, 50)
+    assert [(c.mile, c.segment_mi) for c in cps] == [(12.0, 12.0)]
+
+
+def test_build_checkpoints_keeps_the_segment_lengths():
+    encoded = polyline.encode(meridian(2), precision=5)
+    departure = datetime(2026, 11, 20, 8, 0, tzinfo=timezone.utc)
+    cps = checkpoints.build_checkpoints(encoded, 120.0, 7200, departure, 50)
+    assert [c.segment_mi for c in cps] == pytest.approx([50, 50, 20])
+
+
 # --- ETA -----------------------------------------------------------------------------
 
 def test_eta_is_proportional_to_distance_in_utc_and_rounded_to_the_minute():
